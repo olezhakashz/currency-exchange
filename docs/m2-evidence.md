@@ -7,15 +7,15 @@ database, and the NBP Web API as the external data source.
 
 | Item | Value |
 | --- | --- |
-| Repository | `<your GitHub URL>/currency-exchange` (fill in) |
+| Repository | `https://github.com/olezhakashz/currency-exchange` |
 | Tag | `m2` (also `lab08`) |
-| Demonstrated revision | the commit `git rev-parse --short m2` prints. `GET /health` returns it as `revision`, so every demo output names the code it ran. |
+| Demonstrated revision | `fd14ba5`: the code that ran in the demo (`GET /health` returns it as `revision`). The tag `m2` is on the next commit, which only adds these evidence files and changes no code. |
 
-The recorded runs in this folder (`lab08-demo-output.txt`,
-`lab08-app-run.txt`) show `revision: 086e21a`. That is the hash in the
-working copy where they were recorded. Your commits get different hashes, so
-after `git tag m2` run the demo again (STEPS.md, step 3) and the outputs will
-show your own revision. Then put that hash in the table above.
+All Lab 08 evidence was recorded on 2026-12-02 on the student's PC at
+revision `fd14ba5` (clean working tree): `lab08-demo-output.txt` and
+`lab08-server-log.txt` (curl demo), `lab08-app-run.txt` (service log while
+the app ran) and the 14 screenshots in `docs/screenshots/lab08/` (Android
+emulator, Pixel 7).
 
 ## 2. Startup notes
 
@@ -110,9 +110,9 @@ Diagram: `docs/diagrams/flow-external.png`. Code: `backend/app/nbp.py`.
 
 ## 5. Test substitute, and sources that were unavailable
 
-| Source | Status in the recorded runs | What was used instead |
+| Source | Status | What was used instead |
 | --- | --- | --- |
-| NBP Web API `https://api.nbp.pl/api` | **Not reachable** from the computer where the runs were recorded: its network proxy refused `api.nbp.pl` (last section of `lab08-demo-output.txt`: `UNAVAILABLE: ... 403 Forbidden`). This is itself the failure path: the client reported `UNAVAILABLE` and nothing was saved. | `backend/tools/fake_nbp.py` |
+| NBP Web API `https://api.nbp.pl/api` | **Reachable** from the student's PC: last section of `lab08-demo-output.txt`: `OK: table of 2026-12-02, 32 currencies, EUR 4.4320 (123 ms)`; the service's own answer is in `lab08-real-nbp.json`. It was **not reachable** from the computer of the earlier app run (its network proxy refused `api.nbp.pl`), so that run used the substitute. | `backend/tools/fake_nbp.py` for the failure cases |
 | NBP at a chosen moment of failure | NBP cannot be made to fail on demand | `fake_nbp.py` modes `down` (HTTP 503), `slow` (8 s), `bad` (HTML instead of JSON), `nodata` (404), lag (today's table "not yet published"), process stopped (connection refused) |
 
 About the substitute:
@@ -135,16 +135,15 @@ About the substitute:
 So the client works against the real source; the substitute is used only
 to cause failures on purpose.
 
-**To show the real NBP**, set `NBP_BASE_URL=https://api.nbp.pl/api` on a
-computer with internet. The last section of `demo_lab08.sh` calls NBP
-directly and should print `OK: table of <date>, <about 32> currencies, EUR ...`.
-In the app the substitute label disappears and rows are marked `NBP`.
+**To show the real NBP**, set `NBP_BASE_URL=https://api.nbp.pl/api`. The
+last section of `demo_lab08.sh` calls NBP directly. In the app the
+substitute label disappears and rows are marked `NBP`.
 
 ## 6. Evidence index
 
 | Requirement | Evidence |
 | --- | --- |
-| App, service and database together | `lab08-app-run.txt` (service log of the app's requests + `db_state.py`), screenshots `docs/screenshots/lab08/01` to `14` |
+| App, service and database together | `lab08-app-run.txt` (service log of the app's requests), screenshots `docs/screenshots/lab08/01` to `14` |
 | Current NBP rates | demo N2, screenshot 02 |
 | Historical NBP rates | demo N3, screenshots 03 (30 days), 04 (90 days) |
 | External-data failure in the client | screenshots 01 (nothing saved), 05 (saved rates, NBP down), 06 (history, NBP down), 13 vs 05 (our service vs NBP), 14 (recovered); demo N1, F1 to F4 |
@@ -156,26 +155,23 @@ In the app the substitute label disappears and rows are marked `NBP`.
 
 ## 7. Known gaps
 
-1. **The recorded failure runs use the substitute**, not the real NBP
-   (section 5); the real NBP was checked separately on the student's PC.
-2. **Screenshots come from the web build** in a phone-sized browser
-   (`mobile/tool/lab08_scenario.js`), not from the Android emulator.
-   They were recorded on another computer; replace them with emulator
-   screenshots if possible.
-3. **No storage on the phone.** Token, rates and wallet are kept in memory;
+1. **NBP failures are shown with the substitute**, because the real NBP
+   cannot be made to fail on demand (section 5). The real NBP itself works
+   from the student's PC.
+2. **No storage on the phone.** Token, rates and wallet are kept in memory;
    closing the app logs out and forgets the last data. No connectivity check
    before sending (the app sends and reacts to the missing answer).
-4. **Publication rule is approximate.** "New table expected" = working day
+3. **Publication rule is approximate.** "New table expected" = working day
    after 12:30 Warsaw time; Polish holidays are not in that rule. On a
    holiday the service asks NBP once per refresh period and, if NBP answers
    with the older table, does not mark it stale.
-5. **Two simultaneous refreshes may both call NBP.** Harmless (the same rows
+4. **Two simultaneous refreshes may both call NBP.** Harmless (the same rows
    are upserted) but not prevented.
-6. **History is "the last N days" (1 to 93)**, not any date range; only table
+5. **History is "the last N days" (1 to 93)**, not any date range; only table
    A mid rates (no buy/sell spread from table C).
-7. **8 currencies** by default (`RATE_CURRENCIES`); empty means all of table A.
-8. **Admin rate corrections stay** until the next NBP day, even if NBP's value
+6. **8 currencies** by default (`RATE_CURRENCIES`); empty means all of table A.
+7. **Admin rate corrections stay** until the next NBP day, even if NBP's value
    for the same day differs.
-9. **Not deployed.** Plain HTTP on the local network for development; SQLite;
+8. **Not deployed.** Plain HTTP on the local network for development; SQLite;
    no HTTPS certificate.
-10. **Logout ends every session** of the user, not only this phone's (Lab 07).
+9. **Logout ends every session** of the user, not only this phone's (Lab 07).
