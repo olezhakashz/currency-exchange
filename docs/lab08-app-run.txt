@@ -1,142 +1,41 @@
-Lab 08 app run: the Flutter app (web build, Pixel 7 screen, mobile/tool/lab08_scenario.js) against the service,
-the SQLite database and the NBP test substitute (tools/fake_nbp.py, SIMULATED rates). Run on 2026-12-02 18:53 UTC, revision 086e21a.
-Screenshots: docs/screenshots/lab08/ (01 to 14, in the order of the requests below). The service log is shown as written.
-
-########## SERVICE LOG ##########
-INFO:     request POST /auth/login from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:40734 - "POST /auth/login HTTP/1.1" 200 OK
-INFO:     NBP table A -> UNAVAILABLE (11 ms) NBP answered HTTP 503.
-INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (web) as anonymous -> 503
-INFO:     127.0.0.1:40734 - "GET /rates HTTP/1.1" 503 Service Unavailable
+INFO:     Started server process [26544]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     request POST /auth/login from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:59836 - "POST /auth/login HTTP/1.1" 200 OK
+INFO:     NBP table A -> UNAVAILABLE (15 ms) NBP answered HTTP 503.
+INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (android) as anonymous -> 503
+INFO:     127.0.0.1:59836 - "GET /rates HTTP/1.1" 503 Service Unavailable
 INFO:     NBP table A -> OK (1 ms) table of 2026-12-01, 8 currencies
-INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:59284 - "GET /rates HTTP/1.1" 200 OK
-INFO:     NBP EUR 2026-11-03..2026-12-02 -> OK (8 ms) 20 days
-INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:59284 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
-INFO:     NBP EUR 2026-09-04..2026-12-02 -> OK (10 ms) 62 days
-INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:59284 - "GET /rates/EUR/history?days=90 HTTP/1.1" 200 OK
-INFO:     NBP table A -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
-INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:38220 - "GET /rates HTTP/1.1" 200 OK
-INFO:     NBP GBP 2026-11-03..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
-INFO:     request GET /rates/GBP/history from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:38220 - "GET /rates/GBP/history?days=30 HTTP/1.1" 200 OK
-INFO:     request POST /orders from currency-exchange-mobile/0.8.0 (web) as user 1 USER -> 200
-INFO:     127.0.0.1:38220 - "POST /orders HTTP/1.1" 200 OK
-INFO:     request GET /wallet from currency-exchange-mobile/0.8.0 (web) as user 1 USER -> 200
-INFO:     127.0.0.1:54874 - "GET /wallet HTTP/1.1" 200 OK
-INFO:     NBP table A -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
-INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:54874 - "GET /rates HTTP/1.1" 200 OK
+INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:56346 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP EUR 2026-11-03..2026-12-02 -> OK (20 ms) 20 days
+INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:56369 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
 INFO:     NBP EUR 2026-11-03..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
-INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:54874 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
-INFO:     request GET /orders/cf609d84-ea74-4899-8986-b87eb4d0aefb from currency-exchange-mobile/0.8.0 (web) as user 1 USER -> 404
-INFO:     127.0.0.1:57620 - "GET /orders/cf609d84-ea74-4899-8986-b87eb4d0aefb HTTP/1.1" 404 Not Found
-INFO:     request POST /orders from currency-exchange-mobile/0.8.0 (web) as user 1 USER -> 200
-INFO:     127.0.0.1:57620 - "POST /orders HTTP/1.1" 200 OK
+INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:60590 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
+INFO:     NBP EUR 2026-09-04..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:60613 - "GET /rates/EUR/history?days=90 HTTP/1.1" 200 OK
+INFO:     NBP GBP 2026-11-03..2026-12-02 -> UNAVAILABLE (0 ms) NBP answered HTTP 503.
+INFO:     request GET /rates/GBP/history from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:51893 - "GET /rates/GBP/history?days=30 HTTP/1.1" 200 OK
+INFO:     request POST /orders from currency-exchange-mobile/0.8.0 (android) as user 1 USER -> 200
+INFO:     127.0.0.1:51938 - "POST /orders HTTP/1.1" 200 OK
+INFO:     request GET /wallet from currency-exchange-mobile/0.8.0 (android) as user 1 USER -> 200
+INFO:     127.0.0.1:49846 - "GET /wallet HTTP/1.1" 200 OK
+INFO:     NBP table A -> UNAVAILABLE (13 ms) NBP answered HTTP 503.
+INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:49879 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP EUR 2026-11-03..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     request GET /rates/EUR/history from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:49879 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
+INFO:     request GET /orders/fff8151b-4128-4406-8e86-1c42961f7de6 from currency-exchange-mobile/0.8.0 (android) as user 1 USER -> 404
+INFO:     127.0.0.1:49932 - "GET /orders/fff8151b-4128-4406-8e86-1c42961f7de6 HTTP/1.1" 404 Not Found
+INFO:     request POST /orders from currency-exchange-mobile/0.8.0 (android) as user 1 USER -> 200
+INFO:     127.0.0.1:49967 - "POST /orders HTTP/1.1" 200 OK
 INFO:     NBP table A -> OK (1 ms) table of 2026-12-02, 8 currencies
-INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (web) as anonymous -> 200
-INFO:     127.0.0.1:53728 - "GET /rates HTTP/1.1" 200 OK
-
-########## DATABASE AFTER THE RUN (python db_state.py) ##########
-$ sqlite> SELECT id, email, role, disabled, token_version FROM users ORDER BY id
-id | email | role | disabled | token_version
-1 | demo@example.com | USER | 0 | 0
-2 | admin@example.com | ADMIN | 0 | 0
-
-$ sqlite> SELECT request_id, user_id, side, currency, amount_minor, seen_rate_e4, rate_used_e4, pln_minor, status, reason, created_at FROM orders ORDER BY created_at
-request_id | user_id | side | currency | amount_minor | seen_rate_e4 | rate_used_e4 | pln_minor | status | reason | created_at
-8c9e0cde-b033-4bd8-b6d4-f98bcb3de12f | 1 | BUY | GBP | 10000 | 50665 | 50665 | 50665 | CONFIRMED | None | 2026-12-02T18:52:50+00:00
-cf609d84-ea74-4899-8986-b87eb4d0aefb | 1 | BUY | EUR | 10000 | 42441 | 42441 | 42441 | CONFIRMED | None | 2026-12-02T18:53:11+00:00
-
-$ sqlite> SELECT u.email, b.currency, b.amount_minor FROM balances b JOIN users u ON u.id = b.user_id ORDER BY u.email, b.currency
-email | currency | amount_minor
-admin@example.com | PLN | 100000
-demo@example.com | EUR | 10000
-demo@example.com | GBP | 10000
-demo@example.com | PLN | 6894
-
-$ sqlite> SELECT a.id, u.email AS admin, a.action, a.target, a.detail, a.created_at FROM admin_actions a JOIN users u ON u.id = a.admin_id ORDER BY a.id
-id | admin | action | target | detail | created_at
-
-$ sqlite> SELECT currency, effective_date, mid_e4, source, fetched_at FROM rates WHERE currency = 'EUR' ORDER BY effective_date
-currency | effective_date | mid_e4 | source | fetched_at
-EUR | 2026-09-04 | 42845 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-07 | 43036 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-08 | 43162 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-09 | 43273 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-10 | 43391 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-11 | 43424 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-14 | 43392 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-15 | 43391 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-16 | 43170 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-17 | 43090 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-18 | 42974 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-21 | 42696 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-22 | 42654 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-23 | 42534 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-24 | 42394 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-25 | 42387 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-28 | 42457 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-29 | 42511 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-09-30 | 42624 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-01 | 42581 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-02 | 42541 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-05 | 42335 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-06 | 42201 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-07 | 42135 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-08 | 42060 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-09 | 41944 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-12 | 41877 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-13 | 41976 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-14 | 41918 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-15 | 42056 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-16 | 42260 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-19 | 42607 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-20 | 42734 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-21 | 42814 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-22 | 42790 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-23 | 42951 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-26 | 42919 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-27 | 42778 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-28 | 42734 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-29 | 42729 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-10-30 | 42701 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-02 | 42830 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-03 | 42978 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-04 | 43027 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-05 | 43191 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-06 | 43175 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-09 | 43450 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-10 | 43342 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-12 | 43205 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-13 | 43213 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-16 | 42898 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-17 | 42728 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-18 | 42516 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-19 | 42572 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-20 | 42439 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-23 | 42306 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-24 | 42376 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-25 | 42463 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-26 | 42462 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-27 | 42515 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-11-30 | 42537 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-12-01 | 42441 | NBP_SUBSTITUTE | 2026-12-02T18:52:34+00:00
-EUR | 2026-12-02 | 42389 | NBP_SUBSTITUTE | 2026-12-02T18:53:28+00:00
-
-$ sqlite> SELECT id, target, outcome, rows_saved, duration_ms, detail, created_at FROM rate_fetches ORDER BY id
-id | target | outcome | rows_saved | duration_ms | detail | created_at
-1 | table A | UNAVAILABLE | 0 | 11 | NBP answered HTTP 503. | 2026-12-02T18:52:20+00:00
-2 | table A | OK | 8 | 1 | table of 2026-12-01, 8 currencies | 2026-12-02T18:52:28+00:00
-3 | EUR 2026-11-03..2026-12-02 | OK | 20 | 8 | 20 days | 2026-12-02T18:52:31+00:00
-4 | EUR 2026-09-04..2026-12-02 | OK | 62 | 10 | 62 days | 2026-12-02T18:52:34+00:00
-5 | table A | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503. | 2026-12-02T18:52:43+00:00
-6 | GBP 2026-11-03..2026-12-02 | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503. | 2026-12-02T18:52:46+00:00
-7 | table A | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503. | 2026-12-02T18:52:58+00:00
-8 | EUR 2026-11-03..2026-12-02 | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503. | 2026-12-02T18:53:00+00:00
-9 | table A | OK | 8 | 1 | table of 2026-12-02, 8 currencies | 2026-12-02T18:53:28+00:00
-
+INFO:     request GET /rates from currency-exchange-mobile/0.8.0 (android) as anonymous -> 200
+INFO:     127.0.0.1:50053 - "GET /rates HTTP/1.1" 200 OK

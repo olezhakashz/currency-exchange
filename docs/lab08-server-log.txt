@@ -1,31 +1,57 @@
+INFO:     Started server process [14144]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 INFO:     request GET /health from demo_lab08.sh as anonymous -> 200
-INFO:     NBP table A -> UNAVAILABLE (9 ms) NBP answered HTTP 503.
+INFO:     127.0.0.1:59424 - "GET /health HTTP/1.1" 200 OK
+INFO:     NBP table A -> UNAVAILABLE (12 ms) NBP answered HTTP 503.
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 503
+INFO:     127.0.0.1:59425 - "GET /rates HTTP/1.1" 503 Service Unavailable
 INFO:     NBP table A -> OK (1 ms) table of 2026-12-01, 8 currencies
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
-INFO:     NBP EUR 2026-11-03..2026-12-02 -> OK (8 ms) 20 days
+INFO:     127.0.0.1:59436 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP EUR 2026-11-03..2026-12-02 -> OK (4 ms) 20 days
 INFO:     request GET /rates/EUR/history from demo_lab08.sh as anonymous -> 200
-INFO:     request GET /rates/EUR/history from curl/8.5.0 as anonymous -> 200
-INFO:     request GET /rates from curl/8.5.0 as anonymous -> 200
-INFO:     NBP table A -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     127.0.0.1:59438 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
+INFO:     request GET /rates/EUR/history from curl/8.11.0 as anonymous -> 200
+INFO:     127.0.0.1:59441 - "GET /rates/EUR/history?days=30 HTTP/1.1" 200 OK
+INFO:     request GET /rates from curl/8.11.0 as anonymous -> 200
+INFO:     127.0.0.1:59442 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP table A -> UNAVAILABLE (0 ms) NBP answered HTTP 503.
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
-INFO:     NBP GBP 2026-11-03..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     127.0.0.1:59454 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP GBP 2026-11-03..2026-12-02 -> UNAVAILABLE (0 ms) NBP answered HTTP 503.
 INFO:     request GET /rates/GBP/history from demo_lab08.sh as anonymous -> 200
-INFO:     NBP table A -> BAD_DATA (1 ms) NBP answer is not JSON.
+INFO:     127.0.0.1:59456 - "GET /rates/GBP/history?days=30 HTTP/1.1" 200 OK
+INFO:     NBP table A -> BAD_DATA (0 ms) NBP answer is not JSON.
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
-INFO:     NBP USD 2026-11-26..2026-12-02 -> BAD_DATA (1 ms) NBP answer is not JSON.
+INFO:     127.0.0.1:59462 - "GET /rates HTTP/1.1" 200 OK
+INFO:     NBP USD 2026-11-26..2026-12-02 -> BAD_DATA (0 ms) NBP answer is not JSON.
 INFO:     request GET /rates/USD/history from demo_lab08.sh as anonymous -> 200
+INFO:     127.0.0.1:59464 - "GET /rates/USD/history?days=7 HTTP/1.1" 200 OK
 INFO:     NBP table A -> UNAVAILABLE (5005 ms) NBP could not be reached: timed out
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     127.0.0.1:59474 - "GET /rates HTTP/1.1" 200 OK
 INFO:     request GET /rates/EUR/history from demo_lab08.sh as anonymous -> 400
+INFO:     127.0.0.1:59479 - "GET /rates/EUR/history?days=94 HTTP/1.1" 400 Bad Request
 INFO:     request GET /rates/XYZ/history from demo_lab08.sh as anonymous -> 400
+INFO:     127.0.0.1:59480 - "GET /rates/XYZ/history HTTP/1.1" 400 Bad Request
 INFO:     request GET /wallet from demo_lab08.sh as anonymous -> 401
+INFO:     127.0.0.1:59481 - "GET /wallet HTTP/1.1" 401 Unauthorized
 INFO:     request POST /auth/login from demo_lab08.sh as anonymous -> 200
+INFO:     127.0.0.1:59482 - "POST /auth/login HTTP/1.1" 200 OK
 INFO:     request GET /wallet from demo_lab08.sh as user 1 USER -> 200
-INFO:     request GET /rates from curl/8.5.0 as anonymous -> 200
+INFO:     127.0.0.1:59483 - "GET /wallet HTTP/1.1" 200 OK
+INFO:     request GET /rates from curl/8.11.0 as anonymous -> 200
+INFO:     127.0.0.1:59484 - "GET /rates HTTP/1.1" 200 OK
 INFO:     request POST /orders from demo_lab08.sh as user 1 USER -> 200
-INFO:     request GET /orders/f14fea78-27e6-4b7f-8195-a08c4581be87 from demo_lab08.sh as user 1 USER -> 200
+INFO:     127.0.0.1:59485 - "POST /orders HTTP/1.1" 200 OK
+INFO:     request GET /orders/e90dc6c6-7d09-4fec-95f7-0459fa5ce7c3 from demo_lab08.sh as user 1 USER -> 200
+INFO:     127.0.0.1:59486 - "GET /orders/e90dc6c6-7d09-4fec-95f7-0459fa5ce7c3 HTTP/1.1" 200 OK
 INFO:     request POST /orders from demo_lab08.sh as user 1 USER -> 200
+INFO:     127.0.0.1:59488 - "POST /orders HTTP/1.1" 200 OK
 INFO:     request GET /wallet from demo_lab08.sh as user 1 USER -> 200
+INFO:     127.0.0.1:59490 - "GET /wallet HTTP/1.1" 200 OK
 INFO:     NBP table A -> OK (1 ms) table of 2026-12-02, 8 currencies
 INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     127.0.0.1:59499 - "GET /rates HTTP/1.1" 200 OK
