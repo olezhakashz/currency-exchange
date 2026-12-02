@@ -75,3 +75,22 @@ and the app says the result is unknown instead of "failed".
 
 The final balances match the stored orders: 1000.00 - 426.50 - 213.25 = 360.25 PLN
 and 100 + 50 = 150 EUR.
+
+## Lab 08: external data (NBP)
+
+The Rates tab and the new currency screen (tap a currency: history of 7, 30
+or 90 days, chart and list, "Buy / sell") read NBP data **through our
+service**. Two different failures, shown differently:
+
+| What failed | The app learns it from | What the user sees | Screenshot |
+| --- | --- | --- | --- |
+| NBP, but the service has saved rates | `200` with `source.status` = `UNAVAILABLE` or `BAD_DATA` | The saved rates, with an amber banner "NBP could not be reached. Last try at 18:52:46. Showing rates saved by the service (2026-12-01). They may be out of date. Orders use these saved rates." and the stale marker | `lab08/05`, `lab08/06` |
+| NBP, and nothing is saved | `503 NBP_UNAVAILABLE` (new kind `external`) | Bank icon, red "Exchange-rate source unavailable: our service answered, but NBP could not be reached..." with "Try again" | `lab08/01` |
+| Our own service | no HTTP answer (kind `noConnection`) | "No connection to the service" with the Wi-Fi icon (Lab 06), plus the offline banner (Lab 07) | `lab08/13` |
+
+When the data came from the test substitute (`source.official` false) a
+small line says "Test data: NBP substitute (simulated rates, not real NBP
+values)", so simulated rates are never presented as real ones.
+
+All 14 Lab 08 screenshots, in order, are in `docs/screenshots/lab08/`; the
+requests they caused are in `docs/lab08-app-run.txt`.

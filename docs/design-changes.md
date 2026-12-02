@@ -34,6 +34,13 @@ code written in Lab 05 differs from that design, and why.
 | 24 | New table `admin_actions` (Lab 07) | Not in M1 | `admin_id`, `action`, `target`, `detail`, `created_at` | Every admin change has an author and a time. |
 | 25 | "Reservations" (Lab 07) | Our topic has orders, not reservations | The lab's "reservations" are our **orders**: the record a user's action creates. Same rules: only the owner sees or makes them. | Course text is generic across topics. |
 | 26 | Signed-in view when offline (Lab 07) | `LocalCache`, `ConnectivityMonitor` (S1) | `Session` in memory: no answer never signs out; a banner says "Offline. Still signed in"; the wallet shows the last balances the **service** confirmed, with their time. Only a 401 / `ACCOUNT_DISABLED` answer ends the session. Logout offline forgets the token on the phone and says the service wasn't told. Still no disk cache: closing the app logs out. | Lab 07 asks to explain the signed-in view during connection loss without inventing success. Disk storage of the token and cache is a later lab. |
+| 27 | NBP client (Lab 08) | Server fetches table A at most once per hour | Done (`app/nbp.py`). Table A is asked when the newest saved table is older than the newest expected one, at most once per `NBP_REFRESH_SECONDS` (default 600 s) for the same data, success or failure. Replaces row 12. | Asking only when a newer table can exist keeps NBP calls to about one per working day; the limit also covers failures, so a down NBP is not hammered. |
+| 28 | Rate history (Lab 08) | Dropped in Lab 03 | `GET /rates/{code}/history?days=1..93`, from NBP `/exchangerates/rates/A/{code}/{from}/{to}/`, saved in the same `rates` table | The Lab 08 handbook asks for current **and historical** NBP rates. 93 days is NBP's own limit per call. |
+| 29 | External-data boundary (Lab 08) | "NBP data is trusted" (implicit) | Every NBP answer is checked (shape, codes, dates, mid > 0) before saving; one bad value rejects the answer; failures become `UNAVAILABLE` / `NO_DATA` / `BAD_DATA`; 5 s time limit | Data from outside must not reach the database unchecked, and a slow NBP must not make the phone wait past its own 10 s timeout. |
+| 30 | Failure visible to the app (Lab 08) | `stale` flag only | `source` object in `/rates` and history (status, checkedAt, message); 503 `NBP_UNAVAILABLE` only when nothing is saved. App: amber banner over saved rates; "Exchange-rate source unavailable" view; both differ from "No connection to the service". | The user must be able to tell "NBP failed, these are saved rates" from "our service is not reachable". |
+| 31 | Where a rate came from (Lab 08) | Not stored | `rates.source` = `NBP` / `NBP_SUBSTITUTE` / `SAMPLE` / `ADMIN`. NBP data replaces sample and substitute rows of the same day, never `ADMIN` corrections. New table `rate_fetches` logs every NBP call. | Simulated data must never be mistaken for real NBP data, and an admin correction (Lab 07) must survive the next refresh. |
+| 32 | Test substitute (Lab 08) | Simulated JSON file | `tools/fake_nbp.py`: same paths and JSON as NBP, simulated rates, failure modes `down` / `slow` / `bad` / `nodata` and a publication lag; header `X-Data: SIMULATED` | NBP can't be made to fail on demand, and was not reachable from the environment of the recorded run. Same client code for both. |
+| 33 | Orders and NBP (Lab 08) | Not specified | `POST /orders` never calls NBP; it uses the saved rate and the Lab 05 `seenRate` check | The write path (one database transaction) does not depend on an outside service being up; tested with NBP down. |
 
 The ERD source `docs/diagrams/erd.puml` is updated to match the real
 schema (`backend/app/schema.sql`). `docs/api.md` is updated with the error
@@ -45,3 +52,7 @@ Lab 07: the diagrams that changed are redrawn from the code:
 `classes-mobile.puml` (Session, Account and Admin screens; the parts still
 missing are listed in a note), `erd.puml` (new user columns and
 `admin_actions`) and the new `flow-auth.puml` (identify, then authorise).
+
+Lab 08: `classes-server.puml` (RateService, NbpClient, NbpError, NBP),
+`erd.puml` (`rates.source`, `rate_fetches`) and the new
+`flow-external.puml` (reading rates across the external-data boundary).

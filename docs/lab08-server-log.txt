@@ -1,0 +1,31 @@
+INFO:     request GET /health from demo_lab08.sh as anonymous -> 200
+INFO:     NBP table A -> UNAVAILABLE (9 ms) NBP answered HTTP 503.
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 503
+INFO:     NBP table A -> OK (1 ms) table of 2026-12-01, 8 currencies
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     NBP EUR 2026-11-03..2026-12-02 -> OK (8 ms) 20 days
+INFO:     request GET /rates/EUR/history from demo_lab08.sh as anonymous -> 200
+INFO:     request GET /rates/EUR/history from curl/8.5.0 as anonymous -> 200
+INFO:     request GET /rates from curl/8.5.0 as anonymous -> 200
+INFO:     NBP table A -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     NBP GBP 2026-11-03..2026-12-02 -> UNAVAILABLE (1 ms) NBP answered HTTP 503.
+INFO:     request GET /rates/GBP/history from demo_lab08.sh as anonymous -> 200
+INFO:     NBP table A -> BAD_DATA (1 ms) NBP answer is not JSON.
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     NBP USD 2026-11-26..2026-12-02 -> BAD_DATA (1 ms) NBP answer is not JSON.
+INFO:     request GET /rates/USD/history from demo_lab08.sh as anonymous -> 200
+INFO:     NBP table A -> UNAVAILABLE (5005 ms) NBP could not be reached: timed out
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200
+INFO:     request GET /rates/EUR/history from demo_lab08.sh as anonymous -> 400
+INFO:     request GET /rates/XYZ/history from demo_lab08.sh as anonymous -> 400
+INFO:     request GET /wallet from demo_lab08.sh as anonymous -> 401
+INFO:     request POST /auth/login from demo_lab08.sh as anonymous -> 200
+INFO:     request GET /wallet from demo_lab08.sh as user 1 USER -> 200
+INFO:     request GET /rates from curl/8.5.0 as anonymous -> 200
+INFO:     request POST /orders from demo_lab08.sh as user 1 USER -> 200
+INFO:     request GET /orders/f14fea78-27e6-4b7f-8195-a08c4581be87 from demo_lab08.sh as user 1 USER -> 200
+INFO:     request POST /orders from demo_lab08.sh as user 1 USER -> 200
+INFO:     request GET /wallet from demo_lab08.sh as user 1 USER -> 200
+INFO:     NBP table A -> OK (1 ms) table of 2026-12-02, 8 currencies
+INFO:     request GET /rates from demo_lab08.sh as anonymous -> 200

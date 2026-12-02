@@ -1,0 +1,500 @@
+Lab 08 demo: external data (NBP) and M2 checks (bash demo_lab08.sh)
+Run on 2026-12-02 18:53 UTC. External source: test substitute at http://127.0.0.1:8090 (SIMULATED rates).
+
+=== 0. Startup check: service, database, Git revision, external source ===
+$ GET /health 
+HTTP 200
+{
+    "status": "ok",
+    "database": "ok",
+    "revision": "086e21a",
+    "externalSource": {
+        "url": "http://127.0.0.1:8090/api",
+        "official": false,
+        "lastCall": null
+    }
+}
+
+##########  EXTERNAL DATA: NBP CURRENT AND HISTORICAL RATES  ##########
+
+=== N1. NBP unreachable and nothing saved yet: 503 NBP_UNAVAILABLE (not invented rates) ===
+$ GET /rates
+HTTP 503  (answered in 0.015916 s)
+{
+    "error": {
+        "code": "NBP_UNAVAILABLE",
+        "message": "No saved exchange rates and NBP could not be reached. Try again later.",
+        "details": [
+            {
+                "field": "source",
+                "problem": "NBP answered HTTP 503."
+            }
+        ]
+    }
+}
+
+
+=== N2. NBP back (today's table not out yet): the service fetches table A, checks it, saves it ===
+$ curl http://127.0.0.1:8090/_lag/1      # newest table = previous working day
+$ curl http://127.0.0.1:8090/_mode/ok      # test substitute now answers: ok
+
+$ GET /rates
+HTTP 200  (answered in 0.011488 s)
+{
+    "effectiveDate": "2026-12-01",
+    "stale": false,
+    "rates": [
+        "CHF 4.5051 (NBP_SUBSTITUTE)",
+        "CZK 0.1691 (NBP_SUBSTITUTE)",
+        "EUR 4.2441 (NBP_SUBSTITUTE)",
+        "GBP 5.0665 (NBP_SUBSTITUTE)",
+        "JPY 0.0257 (NBP_SUBSTITUTE)",
+        "NOK 0.3502 (NBP_SUBSTITUTE)",
+        "UAH 0.0937 (NBP_SUBSTITUTE)",
+        "USD 3.8834 (NBP_SUBSTITUTE)"
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "OK",
+        "checkedAt": "2026-12-02T18:53:59+00:00",
+        "message": "table of 2026-12-01, 8 currencies",
+        "savedAt": "2026-12-02T18:53:59+00:00"
+    }
+}
+
+
+=== N3. History of EUR, 30 days (NBP /exchangerates/rates/A/EUR/{from}/{to}/) ===
+$ GET /rates/EUR/history?days=30 
+HTTP 200
+{
+    "code": "EUR",
+    "from": "2026-11-03",
+    "to": "2026-12-02",
+    "points": [
+        {
+            "date": "2026-11-03",
+            "mid": 4.2978,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-04",
+            "mid": 4.3027,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-05",
+            "mid": 4.3191,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-06",
+            "mid": 4.3175,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-09",
+            "mid": 4.345,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-10",
+            "mid": 4.3342,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-12",
+            "mid": 4.3205,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-13",
+            "mid": 4.3213,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-16",
+            "mid": 4.2898,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-17",
+            "mid": 4.2728,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-18",
+            "mid": 4.2516,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-19",
+            "mid": 4.2572,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-20",
+            "mid": 4.2439,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-23",
+            "mid": 4.2306,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-24",
+            "mid": 4.2376,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-25",
+            "mid": 4.2463,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-26",
+            "mid": 4.2462,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-27",
+            "mid": 4.2515,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-11-30",
+            "mid": 4.2537,
+            "source": "NBP_SUBSTITUTE"
+        },
+        {
+            "date": "2026-12-01",
+            "mid": 4.2441,
+            "source": "NBP_SUBSTITUTE"
+        }
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "OK",
+        "checkedAt": "2026-12-02T18:53:59+00:00",
+        "message": "20 days"
+    }
+}
+
+
+=== N4. Asked again within NBP_REFRESH_SECONDS: served from the database, NBP not called ===
+{"mode": "ok", "calls": 3, "lag": 1}   <- substitute call count before
+{"mode": "ok", "calls": 3, "lag": 1}   <- after two more reads (unchanged)
+
+=== F1. NBP publishes today's table, but is down (HTTP 503) when we ask: saved rates, UNAVAILABLE, stale ===
+$ curl http://127.0.0.1:8090/_lag/0      # today's table is out
+$ curl http://127.0.0.1:8090/_mode/down      # test substitute now answers: down
+
+$ GET /rates
+HTTP 200  (answered in 0.008021 s)
+{
+    "effectiveDate": "2026-12-01",
+    "stale": true,
+    "rates": [
+        "CHF 4.5051 (NBP_SUBSTITUTE)",
+        "CZK 0.1691 (NBP_SUBSTITUTE)",
+        "EUR 4.2441 (NBP_SUBSTITUTE)",
+        "GBP 5.0665 (NBP_SUBSTITUTE)",
+        "JPY 0.0257 (NBP_SUBSTITUTE)",
+        "NOK 0.3502 (NBP_SUBSTITUTE)",
+        "UAH 0.0937 (NBP_SUBSTITUTE)",
+        "USD 3.8834 (NBP_SUBSTITUTE)"
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "UNAVAILABLE",
+        "checkedAt": "2026-12-02T18:54:05+00:00",
+        "message": "NBP answered HTTP 503.",
+        "savedAt": "2026-12-02T18:53:59+00:00"
+    }
+}
+
+
+=== F2. History while NBP down: what is saved (GBP: only the table fetched in N2) ===
+$ GET /rates/GBP/history?days=30 
+HTTP 200
+{
+    "code": "GBP",
+    "from": "2026-11-03",
+    "to": "2026-12-02",
+    "points": [
+        {
+            "date": "2026-12-01",
+            "mid": 5.0665,
+            "source": "NBP_SUBSTITUTE"
+        }
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "UNAVAILABLE",
+        "checkedAt": "2026-12-02T18:54:05+00:00",
+        "message": "NBP answered HTTP 503."
+    }
+}
+
+
+=== F3. NBP sends HTML instead of JSON: BAD_DATA, nothing saved ===
+$ curl http://127.0.0.1:8090/_mode/bad      # test substitute now answers: bad
+
+$ GET /rates
+HTTP 200  (answered in 0.006695 s)
+{
+    "effectiveDate": "2026-12-01",
+    "stale": true,
+    "rates": [
+        "CHF 4.5051 (NBP_SUBSTITUTE)",
+        "CZK 0.1691 (NBP_SUBSTITUTE)",
+        "EUR 4.2441 (NBP_SUBSTITUTE)",
+        "GBP 5.0665 (NBP_SUBSTITUTE)",
+        "JPY 0.0257 (NBP_SUBSTITUTE)",
+        "NOK 0.3502 (NBP_SUBSTITUTE)",
+        "UAH 0.0937 (NBP_SUBSTITUTE)",
+        "USD 3.8834 (NBP_SUBSTITUTE)"
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "BAD_DATA",
+        "checkedAt": "2026-12-02T18:54:12+00:00",
+        "message": "NBP answer is not JSON.",
+        "savedAt": "2026-12-02T18:53:59+00:00"
+    }
+}
+
+$ GET /rates/USD/history?days=7 
+HTTP 200
+{
+    "code": "USD",
+    "from": "2026-11-26",
+    "to": "2026-12-02",
+    "points": [
+        {
+            "date": "2026-12-01",
+            "mid": 3.8834,
+            "source": "NBP_SUBSTITUTE"
+        }
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "BAD_DATA",
+        "checkedAt": "2026-12-02T18:54:12+00:00",
+        "message": "NBP answer is not JSON."
+    }
+}
+
+
+=== F4. NBP too slow (8 s): cut off after NBP_TIMEOUT_SECONDS, the phone still gets an answer ===
+$ curl http://127.0.0.1:8090/_mode/slow      # test substitute now answers: slow
+
+$ GET /rates
+HTTP 200  (answered in 5.014775 s)
+{
+    "effectiveDate": "2026-12-01",
+    "stale": true,
+    "rates": [
+        "CHF 4.5051 (NBP_SUBSTITUTE)",
+        "CZK 0.1691 (NBP_SUBSTITUTE)",
+        "EUR 4.2441 (NBP_SUBSTITUTE)",
+        "GBP 5.0665 (NBP_SUBSTITUTE)",
+        "JPY 0.0257 (NBP_SUBSTITUTE)",
+        "NOK 0.3502 (NBP_SUBSTITUTE)",
+        "UAH 0.0937 (NBP_SUBSTITUTE)",
+        "USD 3.8834 (NBP_SUBSTITUTE)"
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "UNAVAILABLE",
+        "checkedAt": "2026-12-02T18:54:23+00:00",
+        "message": "NBP could not be reached: timed out",
+        "savedAt": "2026-12-02T18:53:59+00:00"
+    }
+}
+
+
+=== F5. Input checked before NBP is asked ===
+$ GET /rates/EUR/history?days=94 
+HTTP 400
+{
+    "error": {
+        "code": "INVALID_RANGE",
+        "message": "days must be 1 to 93 (NBP limit).",
+        "details": [
+            {
+                "field": "days",
+                "problem": "must be 1..93"
+            }
+        ]
+    }
+}
+
+$ GET /rates/XYZ/history 
+HTTP 400
+{
+    "error": {
+        "code": "UNKNOWN_CURRENCY",
+        "message": "No NBP rate for currency XYZ.",
+        "details": [
+            {
+                "field": "code",
+                "problem": "not in NBP table A"
+            }
+        ]
+    }
+}
+
+##########  M2: AUTHENTICATED READ AND DATABASE-BACKED WRITE (NBP still failing)  ##########
+
+=== M1. Wallet without a token: refused by the service ===
+$ GET /wallet 
+HTTP 401
+{
+    "error": {
+        "code": "UNAUTHORIZED",
+        "message": "Missing header 'Authorization: Bearer <token>'."
+    }
+}
+
+
+=== M2. Log in and read the own wallet (authenticated read) ===
+$ GET /wallet   [token of demo@example.com]
+HTTP 200
+{
+    "balances": {
+        "PLN": 1000.0
+    }
+}
+
+
+=== M3. Buy 100 EUR at the saved rate (write: debit PLN, credit EUR, order row in ONE transaction) ===
+$ POST /orders {"requestId":"f14fea78-27e6-4b7f-8195-a08c4581be87","side":"BUY","currency":"EUR","amount":100.00,"seenRate":4.2441}  [token of demo@example.com]
+HTTP 200
+{
+    "requestId": "f14fea78-27e6-4b7f-8195-a08c4581be87",
+    "status": "CONFIRMED",
+    "side": "BUY",
+    "currency": "EUR",
+    "amount": 100.0,
+    "rateUsed": 4.2441,
+    "plnAmount": 424.41,
+    "balances": {
+        "PLN": 575.59,
+        "EUR": 100.0
+    }
+}
+
+
+=== M4. Reply lost? The phone asks for the outcome with the same requestId ===
+$ GET /orders/f14fea78-27e6-4b7f-8195-a08c4581be87   [token of demo@example.com]
+HTTP 200
+{
+    "requestId": "f14fea78-27e6-4b7f-8195-a08c4581be87",
+    "status": "CONFIRMED",
+    "side": "BUY",
+    "currency": "EUR",
+    "amount": 100.0,
+    "rateUsed": 4.2441,
+    "plnAmount": 424.41,
+    "balances": {
+        "PLN": 575.59,
+        "EUR": 100.0
+    },
+    "createdAt": "2026-12-02T18:54:23+00:00"
+}
+
+
+=== M5. Blind repeat with the same requestId: the saved answer, not a second purchase ===
+$ POST /orders (same body again)
+HTTP/1.1 200 OK
+idempotent-replayed: true
+$ GET /wallet   [token of demo@example.com]
+HTTP 200
+{
+    "balances": {
+        "PLN": 575.59,
+        "EUR": 100.0
+    }
+}
+
+
+=== R. NBP recovers: next read after the refresh period gets today's table ===
+$ curl http://127.0.0.1:8090/_mode/ok      # test substitute now answers: ok
+
+$ GET /rates
+HTTP 200  (answered in 0.009600 s)
+{
+    "effectiveDate": "2026-12-02",
+    "stale": false,
+    "rates": [
+        "CHF 4.5051 (NBP_SUBSTITUTE)",
+        "CZK 0.1691 (NBP_SUBSTITUTE)",
+        "EUR 4.2389 (NBP_SUBSTITUTE)",
+        "GBP 5.0467 (NBP_SUBSTITUTE)",
+        "JPY 0.0258 (NBP_SUBSTITUTE)",
+        "NOK 0.3501 (NBP_SUBSTITUTE)",
+        "UAH 0.0933 (NBP_SUBSTITUTE)",
+        "USD 3.8876 (NBP_SUBSTITUTE)"
+    ],
+    "source": {
+        "provider": "NBP",
+        "official": false,
+        "url": "http://127.0.0.1:8090/api",
+        "status": "OK",
+        "checkedAt": "2026-12-02T18:54:29+00:00",
+        "message": "table of 2026-12-02, 8 currencies",
+        "savedAt": "2026-12-02T18:54:29+00:00"
+    }
+}
+
+##########  DATABASE  ##########
+$ sqlite> SELECT id, target, outcome, rows_saved, duration_ms, detail FROM rate_fetches ORDER BY id
+id | target | outcome | rows_saved | duration_ms | detail
+1 | table A | UNAVAILABLE | 0 | 9 | NBP answered HTTP 503.
+2 | table A | OK | 8 | 1 | table of 2026-12-01, 8 currencies
+3 | EUR 2026-11-03..2026-12-02 | OK | 20 | 8 | 20 days
+4 | table A | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503.
+5 | GBP 2026-11-03..2026-12-02 | UNAVAILABLE | 0 | 1 | NBP answered HTTP 503.
+6 | table A | BAD_DATA | 0 | 1 | NBP answer is not JSON.
+7 | USD 2026-11-26..2026-12-02 | BAD_DATA | 0 | 1 | NBP answer is not JSON.
+8 | table A | UNAVAILABLE | 0 | 5005 | NBP could not be reached: timed out
+9 | table A | OK | 8 | 1 | table of 2026-12-02, 8 currencies
+
+$ sqlite> SELECT currency, count(*) AS days, min(effective_date), max(effective_date), group_concat(DISTINCT source) FROM rates GROUP BY currency
+currency | days | min(effective_date) | max(effective_date) | group_concat(DISTINCT source)
+CHF | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+CZK | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+EUR | 21 | 2026-11-03 | 2026-12-02 | NBP_SUBSTITUTE
+GBP | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+JPY | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+NOK | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+UAH | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+USD | 2 | 2026-12-01 | 2026-12-02 | NBP_SUBSTITUTE
+
+$ sqlite> SELECT request_id, side, currency, amount_minor, rate_used_e4, pln_minor, status FROM orders
+request_id | side | currency | amount_minor | rate_used_e4 | pln_minor | status
+f14fea78-27e6-4b7f-8195-a08c4581be87 | BUY | EUR | 10000 | 42441 | 42441 | CONFIRMED
+
+$ sqlite> SELECT u.email, b.currency, b.amount_minor FROM balances b JOIN users u ON u.id = b.user_id WHERE u.email = 'demo@example.com'
+email | currency | amount_minor
+demo@example.com | EUR | 10000
+demo@example.com | PLN | 57559
+
+##########  THE REAL NBP FROM THIS COMPUTER  ##########
+$ python -c 'NbpClient("https://api.nbp.pl/api").current_table()'
+UNAVAILABLE: NBP could not be reached: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host) (238 ms)

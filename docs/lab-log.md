@@ -54,3 +54,15 @@
 - Short note on the Week 07 lecture (DATA ON AIR) in `docs/lecture07-data-on-air.md`: rates could be broadcast, orders can't.
 - Tagged the reviewed version as `lab07`.
 - Next: keep the token and the last data on the phone's disk, and a connectivity check that disables actions offline.
+
+## Lab 08 (M2)
+- External data: the service gets **current and historical NBP rates** (table A) through `NbpClient` (`backend/app/nbp.py`), saves them, and logs each call in `rate_fetches`. New endpoint `GET /rates/{code}/history?days=1..93`.
+- External-data boundary: 5 s time limit, NBP's answer is checked before it is saved, failures are `UNAVAILABLE` / `NO_DATA` / `BAD_DATA`, NBP asked at most once per refresh period. Orders never call NBP.
+- When NBP fails, the service serves the saved rates and says so (`source`); 503 `NBP_UNAVAILABLE` only if nothing is saved. The app shows an amber "NBP could not be reached" banner or "Exchange-rate source unavailable", different from "No connection to the service". New currency screen with history chart.
+- Test substitute `tools/fake_nbp.py` (same paths and JSON, simulated rates, modes down / slow / bad / nodata). Used for the recorded runs because `api.nbp.pl` was not reachable from that computer; rows are marked `NBP_SUBSTITUTE` and the app labels them as test data.
+- Week 08 lecture (mobile transactions): the buy was already one transaction with `BEGIN IMMEDIATE`, at most once per `requestId`, with an outcome query. Added a failure-injection test (credit step fails after the debit: nothing changes) and a lost-reply test; mapping in `docs/lecture08-transactions.md`.
+- M2 evidence in `docs/m2-evidence.md`: revision, startup notes, function list, external-data boundary, substitute and unavailable sources, known gaps. Demo `docs/lab08-demo-output.txt`, app run `docs/lab08-app-run.txt`, 14 screenshots in `docs/screenshots/lab08/`. 83 backend and 31 Flutter tests pass.
+- Models: server classes, ERD, new `flow-external`; design changes 27 to 33.
+- Tagged the reviewed version as `m2` (and `lab08`).
+- Next: keep token and last data on the phone's disk; run the demo against the real NBP.
+

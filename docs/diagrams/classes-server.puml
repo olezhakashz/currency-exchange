@@ -2,9 +2,10 @@
 skinparam monochrome true
 skinparam shadowing false
 hide empty members
-title Web service, as built (Lab 07)
+allowmixing
+title Web service, as built (Lab 08)
 
-rectangle "HTTP layer (app/main.py)" {
+rectangle "HTTP layer (app/main.py)" as http {
   class AuthController {
     POST /auth/register
     POST /auth/login
@@ -13,6 +14,7 @@ rectangle "HTTP layer (app/main.py)" {
   }
   class RatesController <<public>> {
     GET /rates
+    GET /rates/{code}/history
   }
   class WalletController {
     GET /wallet
@@ -60,9 +62,21 @@ class AdminService {
   +set_rate(code, mid)
   +actions()
 }
-class RateService {
-  +current_rates()
+class RateService <<Lab 08>> {
+  +current_rates() : rates + source
+  +history(code, days) : points + source
+  -_call(target, work) : records rate_fetches
 }
+class NbpClient <<external-data boundary>> {
+  +current_table() : Table
+  +series(code, from, to) : Series
+  timeout NBP_TIMEOUT_SECONDS
+  checks shape, codes, dates, mid > 0
+}
+class NbpError {
+  outcome : UNAVAILABLE / NO_DATA / BAD_DATA
+}
+cloud "NBP Web API\napi.nbp.pl (table A)\nor tools/fake_nbp.py (test substitute)" as NBP
 class OrderService <<decides success>> {
   +execute(userId, order)
   +status(userId, requestId)
@@ -88,7 +102,10 @@ OrdersController --> AccountService
 AdminController --> AdminService
 AdminService --> AccountService
 AccountService --> WalletRepository
-OrderService --> RateService
+OrderService --> RateService : saved rate only,\nnever calls NBP
+RateService --> NbpClient
+NbpClient ..> NbpError : raises
+NbpClient --> NBP : HTTPS GET
 OrderService --> WalletRepository
 note bottom of Authz
   The user id always comes from the token

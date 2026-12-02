@@ -1,0 +1,57 @@
+@startuml flow-external
+skinparam monochrome true
+skinparam shadowing false
+title Lab 08: reading rates across the external-data boundary
+
+participant "Mobile app" as App
+participant "Web service\nRateService" as Svc
+database "SQLite\nrates, rate_fetches" as DB
+participant "NbpClient" as Cli
+participant "NBP Web API\n(or fake_nbp.py)" as NBP
+
+App -> Svc : GET /rates  (or /rates/EUR/history?days=30)
+Svc -> DB : saved copy may be old?\nasked NBP in the last NBP_REFRESH_SECONDS?
+alt saved copy is current, or NBP asked recently
+  Svc -> DB : read saved rows
+else ask NBP
+  Svc -> Cli : current_table() / series(code, from, to)
+  Cli -> NBP : GET /exchangerates/...?format=json\n(timeout 5 s)
+  alt 200 with valid JSON
+    NBP --> Cli : table / series
+    Cli -> Cli : check shape, codes, dates, mid > 0
+    Cli --> Svc : Table / Series
+    Svc -> DB : save all rows in ONE transaction\n(never over ADMIN rows)
+    Svc -> DB : rate_fetches: OK
+  else no answer, timeout, 5xx, 429
+    Cli --> Svc : NbpError UNAVAILABLE
+    Svc -> DB : rate_fetches: UNAVAILABLE (nothing saved)
+  else 200 but not what NBP documents
+    Cli --> Svc : NbpError BAD_DATA
+    Svc -> DB : rate_fetches: BAD_DATA (nothing saved)
+  else 404 "Brak danych"
+    Cli --> Svc : NbpError NO_DATA
+    Svc -> DB : rate_fetches: NO_DATA
+  end
+  Svc -> DB : read saved rows
+end
+alt some rows saved
+  Svc --> App : 200 rates + source {status, checkedAt, message}
+  note right of App
+    status OK: normal list
+    UNAVAILABLE / BAD_DATA: amber banner
+    "NBP could not be reached ... showing
+    rates saved by the service (date)"
+  end note
+else nothing saved and NBP failed
+  Svc --> App : 503 NBP_UNAVAILABLE
+  note right of App
+    "Exchange-rate source unavailable"
+    (our service answered; NBP did not)
+  end note
+end
+note over App, Svc
+  No answer from OUR service at all is a different case:
+  "No connection to the service" (Lab 06).
+  POST /orders never calls NBP: it uses the saved rate.
+end note
+@enduml

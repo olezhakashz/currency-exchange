@@ -3,7 +3,7 @@ skinparam monochrome true
 skinparam shadowing false
 hide circle
 skinparam linetype ortho
-title Database (ERD), as built in Lab 07 (SQLite)
+title Database (ERD), as built in Lab 08 (SQLite)
 
 entity "users" as users {
   *id : INTEGER <<PK>>
@@ -46,6 +46,19 @@ entity "rates" as rates {
   --
   *mid_e4 : INTEGER
   *fetched_at : TEXT (ISO time)
+  *source : NBP / NBP_SUBSTITUTE / SAMPLE / ADMIN  (Lab 08)
+}
+
+entity "rate_fetches  (Lab 08)" as rate_fetches {
+  *id : INTEGER <<PK>>
+  --
+  *target : TEXT  ('table A' / 'EUR from..to')
+  *url : TEXT
+  *outcome : OK / NO_DATA / UNAVAILABLE / BAD_DATA
+  detail : TEXT
+  *rows_saved : INTEGER
+  *duration_ms : INTEGER
+  *created_at : TEXT (ISO time)
 }
 
 entity "admin_actions  (Lab 07)" as admin_actions {

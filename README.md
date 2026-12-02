@@ -46,6 +46,7 @@ docs/user-journeys.md    normal and broken journeys
 docs/risks.md            initial risk list
 docs/lab-log.md          short note after each lab
 docs/authorisation.md    who may do what, offline signed-in view, evidence (Lab 07)
+docs/m2-evidence.md      M2: revision, startup, functions, NBP boundary, known gaps (Lab 08)
 docs/diagrams/           PlantUML models (use cases, classes, ERD, flows)
 backend/                 web service
 mobile/                  mobile app
@@ -75,7 +76,7 @@ Start the backend first, then:
 ```bash
 cd mobile
 flutter pub get
-flutter test                                   # 22 tests
+flutter test                                   # 31 tests
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000   # Android emulator
 ```
 
@@ -102,6 +103,27 @@ disabled). When the phone loses the connection the user stays signed in and
 sees only what the service last confirmed. Details, the rule table and the
 evidence: [docs/authorisation.md](docs/authorisation.md). The API with the
 "who may call" column: [docs/api.md](docs/api.md).
+
+## External data: NBP rates (Lab 08, M2)
+
+The service, never the phone, calls the NBP Web API for the current table A
+and for the history of one currency, checks the answer, saves it and serves
+it from the database. If NBP is down, slow or sends something unexpected,
+the service still answers with the saved rates and says so in `source`; the
+app shows "NBP could not be reached ... showing rates saved by the service"
+or, when nothing is saved, "Exchange-rate source unavailable". Buying never
+waits for NBP.
+
+| Setting in `backend/.env` | Default | Meaning |
+| --- | --- | --- |
+| `NBP_BASE_URL` | `https://api.nbp.pl/api` | Real NBP; `http://127.0.0.1:8090/api` for the test substitute; empty = off |
+| `NBP_TIMEOUT_SECONDS` | 5 | Time limit for one NBP call |
+| `NBP_REFRESH_SECONDS` | 600 | At most one NBP call per this period for the same data |
+
+Test substitute with failure modes: `python backend/tools/fake_nbp.py`.
+Everything for M2 (startup, function list, boundary, unavailable sources,
+known gaps): [docs/m2-evidence.md](docs/m2-evidence.md). How the Week 08
+transaction properties apply: [docs/lecture08-transactions.md](docs/lecture08-transactions.md).
 
 ## README outline (sections to fill in over the semester)
 
