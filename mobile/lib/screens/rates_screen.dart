@@ -1,10 +1,12 @@
 // READ path: GET /rates. Loading, success and error states.
+// Lab 08: also shows where the rates come from (NBP, or the service's saved
+// copy when NBP failed) and opens the history of a currency.
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../widgets/status_views.dart';
-import 'order_screen.dart';
+import 'rate_detail_screen.dart';
 
 class RatesScreen extends StatefulWidget {
   const RatesScreen({super.key, required this.api});
@@ -60,14 +62,15 @@ class _RatesScreenState extends State<RatesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(children: [
+        if (t.source != null) SourceBanner(source: t.source!, dataDate: t.effectiveDate),
         ListTile(
           key: const Key('rates-date'),
           leading: Icon(t.stale ? Icons.history : Icons.check_circle_outline,
               color: t.stale ? Colors.orange.shade800 : Colors.teal),
           title: Text('NBP table A, ${t.effectiveDate}'),
           subtitle: Text(t.stale
-              ? 'Stale: NBP has published newer rates'
-              : 'Current. Tap a currency to buy or sell.'),
+              ? 'Stale: NBP has published newer rates. Tap a currency for history.'
+              : 'Current. Tap a currency for history, buy or sell.'),
         ),
         const Divider(height: 1),
         for (final r in t.rates)
@@ -78,7 +81,7 @@ class _RatesScreenState extends State<RatesScreen> {
             trailing: Text('${r.mid.toStringAsFixed(4)} PLN',
                 style: Theme.of(context).textTheme.titleMedium),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => OrderScreen(api: widget.api, rate: r))),
+                builder: (_) => RateDetailScreen(api: widget.api, rate: r))),
           ),
       ]),
     );

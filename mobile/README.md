@@ -5,7 +5,7 @@ service (`backend/`), over HTTP in development and HTTPS when deployed.
 
 ## Requirements
 
-- Flutter 3.35 or newer (tested with 3.47.9, Dart 3.13)
+- Flutter 3.35 or newer (tested with 3.47.9 and, in Lab 08, 3.50.1)
 - Android Studio with an emulator, or an Android phone with USB debugging
 - The backend running (see `backend/README.md`)
 
@@ -14,7 +14,7 @@ service (`backend/`), over HTTP in development and HTTPS when deployed.
 ```bash
 cd mobile
 flutter pub get
-flutter test                 # 22 tests: ApiClient, order screen, session (Lab 07)
+flutter test                 # 31 tests: ApiClient, order screen, session (Lab 07), NBP rates and history (Lab 08)
 ```
 
 **Android emulator** (the emulator sees your computer as `10.0.2.2`):
@@ -49,12 +49,13 @@ needs `CORS_ORIGINS` in `backend/.env` set to the page's address.
 | `lib/screens/home_screen.dart` | Tabs; Admin tab only for role ADMIN; offline banner |
 | `lib/screens/account_screen.dart` | Lab 07: who is signed in, own orders (`GET /orders`), log out |
 | `lib/screens/admin_screen.dart` | Lab 07: list users, disable / enable (the service checks the role) |
-| `lib/screens/rates_screen.dart` | **Read:** `GET /rates` |
+| `lib/screens/rates_screen.dart` | **Read:** `GET /rates`; Lab 08: banner when NBP failed, label for test data |
+| `lib/screens/rate_detail_screen.dart` | Lab 08: **Read:** `GET /rates/{code}/history` (7 / 30 / 90 days, chart and list), Buy / sell button |
 | `lib/screens/wallet_screen.dart` | **Read:** `GET /wallet`; offline: last confirmed balances with their time |
 | `lib/screens/order_screen.dart` | **Action:** `POST /orders`, and `GET /orders/{id}` when the answer was lost |
 | `lib/widgets/status_views.dart` | Loading view and error view (icon, colour and text per kind of problem) |
 | `test/` | Unit tests for `ApiClient`, widget tests for the order screen |
-| `tool/scenario.js`, `tool/lab07_scenario.js` | The scripts that drove the app for the Lab 06 and Lab 07 screenshots (Playwright, web build) |
+| `tool/scenario.js`, `tool/lab07_scenario.js`, `tool/lab08_scenario.js` | The scripts that drove the app for the Lab 06, 07 and 08 screenshots (Playwright, web build) |
 
 Lab 07: what the signed-in user sees when the connection is lost is in
 `docs/authorisation.md`, section 4. For the web build use

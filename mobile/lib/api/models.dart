@@ -7,11 +7,42 @@ class Rate {
   final num mid;
 }
 
+/// Lab 08: what the service says about the external source (NBP) for one answer.
+///   OK         NBP answered; the data is what NBP published
+///   NOT_ASKED  saved data is current, NBP was not asked
+///   UNAVAILABLE / BAD_DATA  NBP failed: the data is the service's saved copy
+///   NO_DATA    NBP has no table for that day or range (weekend, holiday)
+///   OFF        the service has no external source configured
+class SourceInfo {
+  const SourceInfo(this.status, {this.official = true, this.checkedAt, this.savedAt, this.message});
+  final String status;
+  final bool official;
+  final DateTime? checkedAt;
+  final DateTime? savedAt;
+  final String? message;
+
+  bool get failed => status == 'UNAVAILABLE' || status == 'BAD_DATA';
+
+  /// Data from tools/fake_nbp.py (simulated), not from api.nbp.pl.
+  bool get substitute => !official && status != 'OFF';
+
+  static SourceInfo? fromJson(Object? j) {
+    if (j is! Map) return null;
+    DateTime? t(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
+    return SourceInfo(j['status'] as String? ?? 'OK',
+        official: j['official'] as bool? ?? true,
+        checkedAt: t(j['checkedAt']),
+        savedAt: t(j['savedAt']),
+        message: j['message'] as String?);
+  }
+}
+
 class RatesTable {
-  const RatesTable(this.effectiveDate, this.stale, this.rates);
+  const RatesTable(this.effectiveDate, this.stale, this.rates, {this.source});
   final String effectiveDate;
   final bool stale;
   final List<Rate> rates;
+  final SourceInfo? source;
 
   factory RatesTable.fromJson(Map<String, dynamic> j) => RatesTable(
         j['effectiveDate'] as String,
@@ -20,6 +51,28 @@ class RatesTable {
           for (final r in j['rates'] as List)
             Rate((r as Map)['code'] as String, r['mid'] as num),
         ],
+        source: SourceInfo.fromJson(j['source']),
+      );
+}
+
+/// Lab 08: GET /rates/{code}/history?days=N (NBP table A mid rates, oldest first).
+class RateHistory {
+  const RateHistory(this.code, this.from, this.to, this.points, {this.source});
+  final String code;
+  final String from;
+  final String to;
+  final List<(String, num)> points;
+  final SourceInfo? source;
+
+  factory RateHistory.fromJson(Map<String, dynamic> j) => RateHistory(
+        j['code'] as String,
+        j['from'] as String,
+        j['to'] as String,
+        [
+          for (final p in j['points'] as List)
+            ((p as Map)['date'] as String, p['mid'] as num),
+        ],
+        source: SourceInfo.fromJson(j['source']),
       );
 }
 

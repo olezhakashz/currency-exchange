@@ -7,6 +7,8 @@
 //   - timeout     : no answer within 10 s (for an order: result unknown)
 //   - auth     : 401, or 403 ACCOUNT_DISABLED: the session is over (Lab 07)
 //   - forbidden: 403 FORBIDDEN: signed in, but this caller may not do that
+//   - external : 503 NBP_UNAVAILABLE: our service works, but the external
+//                source (NBP) failed and nothing is saved (Lab 08)
 //   - conflict, server: the service answered with another error
 //
 // Lab 07: the client keeps the [Session]. Any HTTP answer marks the service
@@ -24,7 +26,7 @@ import 'package:http/http.dart' as http;
 import 'models.dart';
 import 'session.dart';
 
-enum ProblemKind { validation, noConnection, timeout, auth, forbidden, conflict, server }
+enum ProblemKind { validation, noConnection, timeout, auth, forbidden, conflict, external, server }
 
 class FieldProblem {
   const FieldProblem(this.field, this.problem);
@@ -73,7 +75,7 @@ class ApiClient {
 
   /// Sent as X-Client so the service log shows which client made a request.
   static final String clientName =
-      'currency-exchange-mobile/0.7.0 (${kIsWeb ? 'web' : defaultTargetPlatform.name})';
+      'currency-exchange-mobile/0.8.0 (${kIsWeb ? 'web' : defaultTargetPlatform.name})';
 
   // ---------- endpoints ----------
 
@@ -145,6 +147,12 @@ class ApiClient {
   Future<RatesTable> getRates() async {
     final res = await _read('/rates');
     return RatesTable.fromJson(_json(res) as Map<String, dynamic>);
+  }
+
+  /// Lab 08: NBP history of one currency, through our service (public read).
+  Future<RateHistory> getRateHistory(String code, {int days = 30}) async {
+    final res = await _read('/rates/${Uri.encodeComponent(code)}/history?days=$days');
+    return RateHistory.fromJson(_json(res) as Map<String, dynamic>);
   }
 
   Future<Wallet> getWallet() async {
@@ -246,6 +254,7 @@ class ApiClient {
       403 when code == 'ACCOUNT_DISABLED' => ProblemKind.auth,
       403 => ProblemKind.forbidden,
       409 => ProblemKind.conflict,
+      503 when code == 'NBP_UNAVAILABLE' || code == 'RATES_UNAVAILABLE' => ProblemKind.external,
       _ => ProblemKind.server,
     };
     return ApiProblem(kind, code, message,

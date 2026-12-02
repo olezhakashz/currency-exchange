@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../api/models.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView(this.text, {super.key});
@@ -45,6 +46,10 @@ class ProblemText {
             'The service checked your account and refused this. Nothing was changed.'),
         ProblemKind.conflict => const ProblemText(Icons.sync_problem,
             'The service refused the request', 'Start again with a new request.'),
+        ProblemKind.external => const ProblemText(Icons.account_balance,
+            'Exchange-rate source unavailable',
+            'Our service answered, but the National Bank of Poland (NBP) could not be reached '
+                'and no saved rates exist for this yet. Try again later.'),
         ProblemKind.server => const ProblemText(Icons.cloud_off,
             'The service has a problem', 'Try again in a moment.'),
       };
@@ -131,3 +136,47 @@ class OfflineBanner extends StatelessWidget {
 
 String hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+
+/// Lab 08: where the shown rates come from, and what went wrong with the
+/// external source. Shown above rates and history. Different from the
+/// "No connection to the service" view: here OUR service answered, NBP did not.
+class SourceBanner extends StatelessWidget {
+  const SourceBanner({super.key, required this.source, required this.dataDate});
+  final SourceInfo source;
+  final String dataDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final widgets = <Widget>[];
+    if (source.failed) {
+      final when = source.checkedAt == null ? '' : ' at ${hhmm(source.checkedAt!)}';
+      widgets.add(Material(
+        key: const Key('source-failed'),
+        color: Colors.amber.shade100,
+        child: ListTile(
+          leading: Icon(Icons.account_balance, color: Colors.orange.shade900),
+          title: Text(
+              source.status == 'BAD_DATA'
+                  ? 'NBP sent data we could not use'
+                  : 'NBP could not be reached',
+              style: TextStyle(color: Colors.orange.shade900, fontWeight: FontWeight.w600)),
+          subtitle: Text('Last try$when. Showing rates saved by the service ($dataDate). '
+              'They may be out of date. Orders use these saved rates.'
+              '${source.message == null ? '' : '\n${source.message}'}'),
+          isThreeLine: true,
+        ),
+      ));
+    }
+    if (source.substitute) {
+      widgets.add(Container(
+        key: const Key('source-substitute'),
+        width: double.infinity,
+        color: Colors.indigo.shade50,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Text('Test data: NBP substitute (simulated rates, not real NBP values)',
+            style: TextStyle(color: Colors.indigo.shade800, fontSize: 12)),
+      ));
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: widgets);
+  }
+}

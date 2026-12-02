@@ -1,7 +1,7 @@
 name: currency_exchange
-description: "Lab 07 mobile client for the currency exchange web service."
+description: "Lab 08 mobile client for the currency exchange web service."
 publish_to: 'none'
-version: 0.7.0+1
+version: 0.8.0+1
 
 environment:
   sdk: ^3.9.0
