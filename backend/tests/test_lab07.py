@@ -20,7 +20,8 @@ from app.main import create_app
 from seed import SAMPLE, load_rates
 
 SECRET = "test-secret-key-0123456789abcdef0123456789"
-PUBLIC = {("GET", "/health"), ("GET", "/rates"), ("POST", "/auth/register"), ("POST", "/auth/login")}
+PUBLIC = {("GET", "/health"), ("GET", "/rates"), ("GET", "/rates/{code}/history"),  # Lab 08
+          ("POST", "/auth/register"), ("POST", "/auth/login")}
 
 
 @pytest.fixture()

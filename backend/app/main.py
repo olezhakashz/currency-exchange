@@ -25,6 +25,8 @@ from .auth import AuthService, Caller
 from .authz import require_admin, require_self_or_admin
 from .config import Settings, get_settings
 from .errors import install_handlers
+from .config import OFFICIAL_NBP_URL
+from .nbp import NbpClient
 from .services import OrderService, RateService, WalletRepository
 
 
@@ -69,7 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     conn.close()
 
     revision = git_revision()
-    app = FastAPI(title="Currency Exchange API", version="0.7.0")
+    app = FastAPI(title="Currency Exchange API", version="0.8.0")
     install_handlers(app)
 
     if settings.cors_origins:
@@ -101,6 +103,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             conn.close()
 
+    # Lab 08: the external-data boundary. Empty NBP_BASE_URL = no external source.
+    official = settings.nbp_base_url == OFFICIAL_NBP_URL
+
+    def rate_service(conn=Depends(get_conn)) -> RateService:
+        nbp = NbpClient(settings.nbp_base_url, settings.nbp_timeout_seconds) if settings.nbp_base_url else None
+        return RateService(conn, nbp, settings.nbp_refresh_seconds, settings.rate_currencies, official)
+
     def auth_service(conn=Depends(get_conn)) -> AuthService:
         return AuthService(conn, settings.secret_key, settings.token_ttl_seconds, settings.start_balance_pln)
 
@@ -117,7 +126,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health")
     def health(conn=Depends(get_conn)):
         conn.execute("SELECT 1")
-        return {"status": "ok", "database": "ok", "revision": revision}
+        last = conn.execute("SELECT outcome, created_at FROM rate_fetches ORDER BY id DESC LIMIT 1").fetchone()
+        return {"status": "ok", "database": "ok", "revision": revision,
+                "externalSource": {"url": settings.nbp_base_url or None, "official": official,
+                                   "lastCall": dict(last) if last else None}}
 
     @app.post("/auth/register", status_code=201)
     def register(body: Credentials, auth: AuthService = Depends(auth_service)):
@@ -139,9 +151,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def me(caller: Caller = Depends(current_user), conn=Depends(get_conn)):
         return AccountService(conn).get(caller.id)
 
+    # Rates are public, read-only data (Lab 07): no token needed.
     @app.get("/rates")
-    def rates(conn=Depends(get_conn)):
-        return RateService(conn).current_rates()
+    def rates(svc: RateService = Depends(rate_service)):
+        return svc.current_rates()
+
+    @app.get("/rates/{code}/history")
+    def rate_history(code: str, days: int = Query(default=30),
+                     svc: RateService = Depends(rate_service)):
+        return svc.history(code, days)
 
     @app.get("/wallet")
     def wallet(caller: Caller = Depends(current_user), conn=Depends(get_conn)):

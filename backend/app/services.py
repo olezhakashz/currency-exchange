@@ -4,6 +4,7 @@ OrderService is the only place that decides whether an order succeeded.
 Its decision is the row it writes to the `orders` table.
 """
 import json
+import logging
 import re
 import sqlite3
 from datetime import date, datetime, time, timedelta, timezone
@@ -11,6 +12,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from .errors import ApiError
+from .nbp import MAX_RANGE_DAYS, NbpClient, NbpError
 from .money import decimals, from_minor, pln_value_minor, rate_from_e4, rate_to_e4, to_minor
 
 WARSAW = ZoneInfo("Europe/Warsaw")
@@ -18,6 +20,7 @@ NBP_PUBLISH_TIME = time(12, 30)  # table A is out by about 12:15 Warsaw time
 BASE = "PLN"
 MAX_ORDER_AMOUNT = Decimal("1000000")
 CODE_RE = re.compile(r"^[A-Z]{3}$")
+log = logging.getLogger("uvicorn.error")
 
 
 def _now_iso() -> str:
@@ -38,25 +41,177 @@ def expected_latest_nbp_day(now: datetime | None = None) -> date:
 
 # --------------------------------------------------------------------------
 class RateService:
-    """Serves the saved copy of NBP rates. (The NBP client is a later lab.)"""
+    """Rates from the external source (NBP), through the saved copy in the database.
 
-    def __init__(self, conn: sqlite3.Connection):
+    Lab 08. The phone never talks to NBP; it asks this service. The service:
+      1. serves what is saved in `rates`;
+      2. before that, asks NBP when the saved data may be out of date, at most
+         once per `refresh_seconds` for the same data (`rate_fetches`);
+      3. if NBP fails, still serves the saved copy and says so in `source`
+         (status UNAVAILABLE / BAD_DATA, when, why), so the app can show it.
+         Only when nothing is saved at all is the answer 503 NBP_UNAVAILABLE.
+
+    Orders never call NBP: they use the saved rate, so a buy does not depend
+    on the external source being up (the write path stays inside our system).
+    """
+
+    CURRENT = "table A"
+
+    def __init__(self, conn: sqlite3.Connection, nbp: NbpClient | None = None,
+                 refresh_seconds: int = 600, currencies: tuple[str, ...] = (), official: bool = True):
         self.conn = conn
+        self.nbp = nbp
+        self.refresh_seconds = refresh_seconds
+        self.currencies = set(currencies)
+        self.row_source = "NBP" if official else "NBP_SUBSTITUTE"
 
+    # ---- current table ------------------------------------------------------
     def current_rates(self) -> dict:
+        if self.nbp and self._saved_may_be_old() and not self._asked_recently(self.CURRENT):
+            self._call(self.CURRENT, self._fetch_current)
         rows = self.conn.execute(
-            """SELECT r.currency, r.effective_date, r.mid_e4 FROM rates r
+            """SELECT r.currency, r.effective_date, r.mid_e4, r.fetched_at, r.source FROM rates r
                WHERE r.effective_date = (SELECT MAX(effective_date) FROM rates WHERE currency = r.currency)
                ORDER BY r.currency"""
         ).fetchall()
+        source = self._source(self.CURRENT)
         if not rows:
+            if self.nbp:
+                raise ApiError(503, "NBP_UNAVAILABLE",
+                               "No saved exchange rates and NBP could not be reached. Try again later.",
+                               [{"field": "source", "problem": source.get("message") or "no answer"}])
             raise ApiError(503, "RATES_UNAVAILABLE", "No saved exchange rates yet. Try again later.")
         effective = max(r["effective_date"] for r in rows)
+        source["savedAt"] = max(r["fetched_at"] for r in rows)
         return {
             "effectiveDate": effective,
-            "stale": date.fromisoformat(effective) < expected_latest_nbp_day(),
-            "rates": [{"code": r["currency"], "mid": float(rate_from_e4(r["mid_e4"]))} for r in rows],
+            "stale": self._is_stale(effective),
+            "rates": [{"code": r["currency"], "mid": float(rate_from_e4(r["mid_e4"])), "source": r["source"]}
+                      for r in rows],
+            "source": source,
         }
+
+    def _saved_may_be_old(self) -> bool:
+        row = self.conn.execute("SELECT MAX(effective_date) AS d FROM rates").fetchone()
+        return row["d"] is None or date.fromisoformat(row["d"]) < expected_latest_nbp_day()
+
+    def _is_stale(self, effective: str) -> bool:
+        """Newer rates should exist than the ones we have.
+
+        Not stale when NBP itself was asked after the expected publication and
+        had nothing newer (a holiday): then our copy is the newest there is.
+        If that last call failed we cannot know, so it counts as stale."""
+        expected = expected_latest_nbp_day()
+        if date.fromisoformat(effective) >= expected:
+            return False
+        last = self.conn.execute(
+            "SELECT outcome, created_at FROM rate_fetches WHERE target = ? ORDER BY id DESC LIMIT 1",
+            (self.CURRENT,)).fetchone()
+        published = datetime.combine(expected, NBP_PUBLISH_TIME, WARSAW)
+        return not (last and last["outcome"] == "OK" and datetime.fromisoformat(last["created_at"]) >= published)
+
+    def _fetch_current(self) -> tuple[int, str]:
+        table = self.nbp.current_table()
+        wanted = {c: m for c, m in table.rates.items() if not self.currencies or c in self.currencies}
+        saved = self._save_rows((code, table.effective_date, mid) for code, mid in wanted.items())
+        return saved, f"table of {table.effective_date}, {len(wanted)} currencies"
+
+    # ---- history of one currency -------------------------------------------
+    def history(self, code: str, days: int) -> dict:
+        code = code.strip().upper()
+        if not CODE_RE.match(code) or code == BASE:
+            raise ApiError(400, "UNKNOWN_CURRENCY", "Currency must be a 3-letter code other than PLN.",
+                           [{"field": "code", "problem": "expected 3 letters, e.g. EUR"}])
+        if not 1 <= days <= MAX_RANGE_DAYS:
+            raise ApiError(400, "INVALID_RANGE", f"days must be 1 to {MAX_RANGE_DAYS} (NBP limit).",
+                           [{"field": "days", "problem": f"must be 1..{MAX_RANGE_DAYS}"}])
+        if self.current_rate_e4(code) is None:
+            raise ApiError(400, "UNKNOWN_CURRENCY", f"No NBP rate for currency {code}.",
+                           [{"field": "code", "problem": "not in NBP table A"}])
+        end = datetime.now(timezone.utc).astimezone(WARSAW).date()
+        start = end - timedelta(days=days - 1)
+        target = f"{code} {start}..{end}"
+        if self.nbp and not self._asked_recently(target):
+            self._call(target, lambda: self._fetch_series(code, start, end))
+        rows = self.conn.execute(
+            "SELECT effective_date, mid_e4, source FROM rates WHERE currency = ? "
+            "AND effective_date BETWEEN ? AND ? ORDER BY effective_date",
+            (code, start.isoformat(), end.isoformat())).fetchall()
+        source = self._source(target)
+        if not rows and source["status"] in ("UNAVAILABLE", "BAD_DATA"):
+            raise ApiError(503, "NBP_UNAVAILABLE",
+                           f"History of {code} is not saved and NBP could not be reached. Try again later.",
+                           [{"field": "source", "problem": source.get("message") or "no answer"}])
+        return {
+            "code": code, "from": start.isoformat(), "to": end.isoformat(),
+            "points": [{"date": r["effective_date"], "mid": float(rate_from_e4(r["mid_e4"])),
+                        "source": r["source"]} for r in rows],
+            "source": source,
+        }
+
+    def _fetch_series(self, code: str, start: date, end: date) -> tuple[int, str]:
+        series = self.nbp.series(code, start, end)
+        saved = self._save_rows((code, day, mid) for day, mid in series.points)
+        return saved, f"{len(series.points)} days"
+
+    # ---- shared -------------------------------------------------------------
+    def _save_rows(self, rows) -> int:
+        """One transaction: all rows of an answer are saved, or none."""
+        now = _now_iso()
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            n = 0
+            for code, day, mid in rows:
+                cur = self.conn.execute(
+                    """INSERT INTO rates (currency, effective_date, mid_e4, fetched_at, source)
+                       VALUES (?, ?, ?, ?, ?)
+                       ON CONFLICT(currency, effective_date) DO UPDATE
+                       SET mid_e4 = excluded.mid_e4, fetched_at = excluded.fetched_at, source = excluded.source
+                       WHERE rates.source IN ('SAMPLE', 'NBP_SUBSTITUTE')""",
+                    (code, day, rate_to_e4(mid), now, self.row_source))
+                n += cur.rowcount
+            self.conn.execute("COMMIT")
+            return n
+        except Exception:
+            if self.conn.in_transaction:
+                self.conn.execute("ROLLBACK")
+            raise
+
+    def _asked_recently(self, target: str) -> bool:
+        row = self.conn.execute(
+            "SELECT created_at FROM rate_fetches WHERE target = ? ORDER BY id DESC LIMIT 1", (target,)).fetchone()
+        if row is None:
+            return False
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(row["created_at"])
+        return age.total_seconds() < self.refresh_seconds
+
+    def _call(self, target: str, work) -> None:
+        """Ask NBP once and record how it ended. Never raises for NBP problems."""
+        rows, outcome, detail = 0, "OK", None
+        try:
+            rows, detail = work()
+        except NbpError as e:
+            outcome, detail = e.outcome, e.message
+        log.info("NBP %s -> %s (%s ms) %s", target, outcome, self.nbp.last_duration_ms, detail or "")
+        self.conn.execute(
+            "INSERT INTO rate_fetches (target, url, outcome, detail, rows_saved, duration_ms, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (target, self.nbp.last_url, outcome, detail, rows, self.nbp.last_duration_ms, _now_iso()))
+
+    def _source(self, target: str) -> dict:
+        """What the app is told about the external source for this answer."""
+        if not self.nbp:
+            return {"provider": "NBP", "status": "OFF", "official": False,
+                    "message": "No external source configured; saved rates only."}
+        row = self.conn.execute(
+            "SELECT outcome, detail, created_at FROM rate_fetches WHERE target = ? ORDER BY id DESC LIMIT 1",
+            (target,)).fetchone()
+        src = {"provider": "NBP", "official": self.row_source == "NBP", "url": self.nbp.base_url}
+        if row is None:
+            src.update(status="NOT_ASKED", message="Saved rates are current; NBP was not asked.")
+        else:
+            src.update(status=row["outcome"], checkedAt=row["created_at"], message=row["detail"])
+        return src
 
     def current_rate_e4(self, currency: str) -> int | None:
         row = self.conn.execute(

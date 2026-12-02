@@ -4,13 +4,18 @@ from pathlib import Path
 
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
-# Lab 07: columns added to a table that already exists in a Lab 05/06 database.
+# Lab 07 / 08: columns added to a table that already exists in a Lab 05/06 database.
 # CREATE TABLE IF NOT EXISTS does not add them, so they are added here.
 _ADDED_COLUMNS = {
     "users": [
         ("role", "TEXT NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'))"),
         ("disabled", "INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1))"),
         ("token_version", "INTEGER NOT NULL DEFAULT 0"),
+    ],
+    # Lab 08
+    "rates": [
+        ("source", "TEXT NOT NULL DEFAULT 'SAMPLE' "
+                   "CHECK (source IN ('NBP', 'NBP_SUBSTITUTE', 'SAMPLE', 'ADMIN'))"),
     ],
 }
 

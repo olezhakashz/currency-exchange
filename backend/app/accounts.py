@@ -102,7 +102,7 @@ class AdminService:
         self.conn.execute("BEGIN IMMEDIATE")
         try:
             cur = self.conn.execute(
-                "UPDATE rates SET mid_e4 = ?, fetched_at = ? WHERE currency = ? AND effective_date = "
+                "UPDATE rates SET mid_e4 = ?, fetched_at = ?, source = 'ADMIN' WHERE currency = ? AND effective_date = "
                 "(SELECT MAX(effective_date) FROM rates WHERE currency = ?)",
                 (rate_to_e4(mid), _now_iso(), code, code),
             )

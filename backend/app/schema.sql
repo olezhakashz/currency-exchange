@@ -29,8 +29,29 @@ CREATE TABLE IF NOT EXISTS rates (
     effective_date TEXT    NOT NULL,          -- YYYY-MM-DD, NBP publication day
     mid_e4         INTEGER NOT NULL CHECK (mid_e4 > 0),
     fetched_at     TEXT    NOT NULL,
+    -- Lab 08: where the row came from. NBP = official API, NBP_SUBSTITUTE =
+    -- tools/fake_nbp.py (simulated), SAMPLE = data/nbp-table-a-sample.json
+    -- (simulated), ADMIN = corrected with PUT /admin/rates. NBP data replaces
+    -- SAMPLE and NBP_SUBSTITUTE rows of the same day, never ADMIN rows.
+    source         TEXT    NOT NULL DEFAULT 'SAMPLE'
+                   CHECK (source IN ('NBP', 'NBP_SUBSTITUTE', 'SAMPLE', 'ADMIN')),
     PRIMARY KEY (currency, effective_date)
 );
+
+-- Lab 08: every call the service made to the external source, and how it ended.
+-- Also used to call NBP at most once per NBP_REFRESH_SECONDS for the same data.
+CREATE TABLE IF NOT EXISTS rate_fetches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    target      TEXT    NOT NULL,             -- 'table A' or 'EUR 2026-11-03..2026-12-02'
+    url         TEXT    NOT NULL,
+    outcome     TEXT    NOT NULL CHECK (outcome IN ('OK', 'NO_DATA', 'UNAVAILABLE', 'BAD_DATA')),
+    detail      TEXT,                         -- error message, or the newest table date
+    rows_saved  INTEGER NOT NULL DEFAULT 0,
+    duration_ms INTEGER NOT NULL,
+    created_at  TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_rate_fetches_target ON rate_fetches(target, created_at);
 
 CREATE TABLE IF NOT EXISTS orders (
     request_id    TEXT    PRIMARY KEY,         -- UUID made on the phone

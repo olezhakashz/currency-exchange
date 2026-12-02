@@ -1,4 +1,4 @@
-"""Print what the database holds now: users, orders and balances (Lab 06/07 evidence).
+"""Print what the database holds now: users, orders and balances (Lab 06/07/08 evidence).
 
     python db_state.py            (from backend/, uses DATABASE_PATH from .env)
 """
@@ -14,7 +14,10 @@ QUERIES = [
     "ORDER BY u.email, b.currency",
     "SELECT a.id, u.email AS admin, a.action, a.target, a.detail, a.created_at FROM admin_actions a "
     "JOIN users u ON u.id = a.admin_id ORDER BY a.id",
-    "SELECT currency, effective_date, mid_e4 FROM rates WHERE currency = 'EUR' ORDER BY effective_date",
+    "SELECT currency, effective_date, mid_e4, source, fetched_at FROM rates WHERE currency = 'EUR' "
+    "ORDER BY effective_date",
+    # Lab 08: every call to the external source and how it ended
+    "SELECT id, target, outcome, rows_saved, duration_ms, detail, created_at FROM rate_fetches ORDER BY id",
 ]
 
 if __name__ == "__main__":

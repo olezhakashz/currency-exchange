@@ -5,6 +5,8 @@
     python seed.py --set-rate EUR 4.2710
                                    simulate a new NBP rate for one currency
                                    (used in the demo to show RATE_CHANGED)
+    python seed.py --no-sample     do not load the sample rates (Lab 08: the service
+                                   then gets the first table from NBP_BASE_URL)
     python seed.py --make-admin someone@example.com
                                    give an existing user the ADMIN role (Lab 07)
 
@@ -38,7 +40,9 @@ def load_rates(conn, table: dict) -> int:
     conn.execute("BEGIN")
     for r in table["rates"]:
         conn.execute(
-            "INSERT OR REPLACE INTO rates (currency, effective_date, mid_e4, fetched_at) VALUES (?, ?, ?, ?)",
+            # Lab 08: never overwrites a row that came from NBP or an admin.
+            "INSERT OR IGNORE INTO rates (currency, effective_date, mid_e4, fetched_at, source) "
+            "VALUES (?, ?, ?, ?, 'SAMPLE')",
             (r["code"], table["effectiveDate"], rate_to_e4(Decimal(str(r["mid"]))), fetched),
         )
     conn.execute("COMMIT")
@@ -49,6 +53,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reset", action="store_true", help="delete the database file first")
     parser.add_argument("--set-rate", nargs=2, metavar=("CODE", "MID"), help="change the latest rate of one currency")
+    parser.add_argument("--no-sample", action="store_true", help="do not load the simulated sample rates")
     parser.add_argument("--make-admin", metavar="EMAIL", help="give an existing user the ADMIN role")
     args = parser.parse_args()
 
@@ -68,7 +73,7 @@ def main() -> int:
     if args.set_rate:
         code, mid = args.set_rate[0].upper(), Decimal(args.set_rate[1])
         cur = conn.execute(
-            "UPDATE rates SET mid_e4 = ?, fetched_at = ? WHERE currency = ? AND effective_date = "
+            "UPDATE rates SET mid_e4 = ?, fetched_at = ?, source = 'ADMIN' WHERE currency = ? AND effective_date = "
             "(SELECT MAX(effective_date) FROM rates WHERE currency = ?)",
             (rate_to_e4(mid), datetime.now(timezone.utc).isoformat(timespec="seconds"), code, code),
         )
@@ -80,9 +85,12 @@ def main() -> int:
         print(f"{args.make_admin} is now ADMIN" if cur.rowcount else f"No user {args.make_admin}")
         return 0 if cur.rowcount else 1
 
-    table = json.loads(SAMPLE.read_text(encoding="utf-8"))[0]
-    n = load_rates(conn, table)
-    print(f"Loaded {n} rates for {table['effectiveDate']} from {SAMPLE.name} (simulated data)")
+    if not args.no_sample:
+        # Lab 08: kept so the service has something to show before NBP is first
+        # reached. Rows are marked source = SAMPLE and replaced by NBP data.
+        table = json.loads(SAMPLE.read_text(encoding="utf-8"))[0]
+        n = load_rates(conn, table)
+        print(f"Loaded {n} rates for {table['effectiveDate']} from {SAMPLE.name} (simulated data, source SAMPLE)")
 
     auth = AuthService(conn, settings.secret_key, settings.token_ttl_seconds, settings.start_balance_pln)
     for email, var, role in ((DEMO_EMAIL, "DEMO_PASSWORD", "USER"), (ADMIN_EMAIL, "ADMIN_PASSWORD", "ADMIN")):

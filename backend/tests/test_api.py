@@ -56,7 +56,7 @@ def test_rates_are_read_from_database(env):
     assert r.status_code == 200
     body = r.json()
     assert body["effectiveDate"] == "2026-11-06"
-    assert {"code": "EUR", "mid": 4.265} in body["rates"]
+    assert {"code": "EUR", "mid": 4.265, "source": "SAMPLE"} in body["rates"]  # Lab 08: + source
     assert isinstance(body["stale"], bool)
 
 
